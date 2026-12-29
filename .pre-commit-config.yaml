@@ -133,3 +133,4 @@ repos:
         types: [python]
         pass_filenames: false
         always_run: true
+        stages: [pre-commit] # not again for the commit message

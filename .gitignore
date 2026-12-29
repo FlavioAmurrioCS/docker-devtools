@@ -22,8 +22,8 @@ htmlcov/
 _version.py
 
 # uv
-uv.lock
-requirements.txt
+/uv.lock
+/requirements.txt
 
 # vale: synced styles are ignored; the project vocabulary is tracked
 styles/*
