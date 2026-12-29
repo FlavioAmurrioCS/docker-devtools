@@ -5,8 +5,9 @@ ci:
   skip:
     # Anything that needs a mise-managed toolchain or a project virtualenv.
     - uv-lock
-    - go-fmt
-    - go-lint
+    - mise-golangci-lint-fmt
+    - mise-golangci-lint-full
+    - mise-golangci-lint-config-verify
     - go-test
     - taplo-format
     - taplo-lint
@@ -71,25 +72,19 @@ repos:
         args: [--fix]
       - id: rumdl-fmt
 
-  # Go and shell tooling runs from the mise-pinned binaries. The upstream
+  # The mise- variants run the golangci-lint and Go versions from mise.toml.
+  - repo: https://github.com/FlavioAmurrioCS/system-hooks
+    rev: v2026.12.29
+    hooks:
+      - id: mise-golangci-lint-fmt
+      - id: mise-golangci-lint-full
+      - id: mise-golangci-lint-config-verify
+
+  # Go tests and shell tooling run from the mise-pinned binaries. The upstream
   # shellcheck hook runs inside Docker, which would make Docker a requirement
   # for committing and break anywhere it is unavailable.
   - repo: local
     hooks:
-      - id: go-fmt
-        name: go fmt
-        entry: mise x -- golangci-lint fmt
-        language: system
-        types: [go]
-        pass_filenames: false
-
-      - id: go-lint
-        name: golangci-lint
-        entry: mise x -- golangci-lint run
-        language: system
-        types: [go]
-        pass_filenames: false
-
       - id: go-test
         name: go test
         entry: mise x -- go test ./...
