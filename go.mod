@@ -8,7 +8,7 @@ require (
 	github.com/google/go-containerregistry v0.22.0
 	github.com/moby/buildkit v0.32.2
 	github.com/moby/patternmatcher v0.6.1
-	github.com/tonistiigi/fsutil v0.0.0-20260819142231-83cac42c1c52
+	github.com/tonistiigi/fsutil v0.0.0-20261211084129-5fbfb202d4e0
 	gopkg.in/yaml.v3 v3.0.1
 )
 
