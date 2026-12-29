@@ -2,7 +2,6 @@
 
 [![PyPI - Version](https://img.shields.io/pypi/v/docker-devtools.svg)](https://pypi.org/project/docker-devtools)
 [![PyPI - Python Version](https://img.shields.io/pypi/pyversions/docker-devtools.svg)](https://pypi.org/project/docker-devtools)
-[![pre-commit.ci status](https://results.pre-commit.ci/badge/github/FlavioAmurrioCS/docker-devtools/main.svg)](https://results.pre-commit.ci/latest/github/FlavioAmurrioCS/docker-devtools/main)
 
 Work on the Docker files in a repository: the build context a Dockerfile would
 send, and the image references it and your Compose files point at.
@@ -35,9 +34,9 @@ Where the semantics are Docker's, this defers to Docker's own code:
 | Walk a build context | `tonistiigi/fsutil`, the package BuildKit sends contexts with |
 
 None of the `.dockerignore` semantics are reimplemented here, and CI checks
-that rather than asserting it: for every fixture, `scripts/conformance.sh`
-builds `FROM scratch` with `COPY . /`, exports the image as a tarball, and
-diffs the tar members against what `build-context ls` reports.
+that rather than asserting it. For every fixture, `scripts/conformance.sh`
+builds `FROM scratch` with `COPY . /` and exports the image as a tarball. It
+then compares the tar members with what `build-context ls` reports.
 
 ## Install
 
@@ -83,11 +82,11 @@ The hooks are scoped to `Dockerfile*`, `Containerfile*` and
 
 | Hook | What it does |
 | --- | --- |
-| `docker-image-check` | Fails when a tag could move. Writes nothing. |
+| `docker-image-check` | Fails when a tag could move. It doesn't write. |
 | `docker-image-update` | Moves tags in place, under `same-pattern`. |
 | `docker-image-pin` | Appends or refreshes the `@sha256` digest. |
 
-Each one reaches the registry, so a hook is only as fast as the tag listing it
+Each one queries the registry, so a hook is only as fast as the tag listing it
 asks for. `docker-image-check` is the one to reach for first: it reports without
 touching the tree.
 
@@ -108,7 +107,7 @@ docker-devtools version                      print the version (also --version)
 ```
 
 Each group's `ls` is also the default, so `image-refs Dockerfile` and
-`build-context .` work without it. The cost is that a mistyped verb reads as a
+`build-context .` work without it. But a mistyped verb reads as a
 path: `image-refs updte` reports `stat updte: no such file or directory`.
 
 `ls` is also spelled `list`. The groups are named away from `context` and
@@ -148,19 +147,19 @@ transferred: 1 file, 1.7 KiB
 permitted:   24626 files, 458.5 MiB
 ```
 
-The gap between those two lines is the point. `permitted` is what the ignore
+`transferred` counts what the Dockerfile copies, and `permitted` is what the ignore
 rules allow through, which is also what gets sent when something copies the
 context whole: `COPY . /` switches the filter off. `--whole-context` lists that
-set, and `--target` picks the stage, since a stage the build never reaches never
+set, and `--target` picks the stage, since a stage that the build skips never
 reads its sources.
 
 ### Which Dockerfile, and which .dockerignore
 
 A context needs a Dockerfile. With no `-f`, `Dockerfile` is looked for and then
-the lowercase `dockerfile`, which is the whole candidate set BuildKit uses;
-there is no `Containerfile` fallback. When neither is there the command fails,
-because `docker build` would too, and a listing of a build that cannot run
-describes nothing.
+the lowercase `dockerfile`, which is the whole candidate set BuildKit uses.
+It doesn't fall back to `Containerfile`. When neither is there the command fails,
+because `docker build` would too, and a build that cannot run
+doesn't send a context.
 
 A context with no `.dockerignore` at all says so, since that is the reason
 `.git` and a virtualenv turn up in the listing:
@@ -171,10 +170,10 @@ warning: no .dockerignore in .; every file is sent
 ```
 
 `-f` takes a path, resolved from your working directory rather than from the
-context. That is the rule `docker build -f` follows, and the Dockerfile may sit
+context. That is the rule `docker build -f` follows, and the Dockerfile may be
 outside the context entirely. The ignore file is the one **beside the
 Dockerfile**, `<path>.dockerignore`, falling back to `<context>/.dockerignore`.
-The first wins outright. They never merge.
+Only the first one found is used. They never merge.
 
 ```console
 $ docker-devtools build-context ls -f docker/build.Dockerfile ./app
@@ -208,12 +207,12 @@ may move:
 | `3.12.1-slim` | `3.12.7-slim` | `3.13.0-slim` | `3.12.7-slim` | `4.0-slim` |
 | `latest` | no change | no change | no change | no change |
 
-Only `same-pattern` keeps the shape of a tag. The other three compare version
+Only `same-pattern` keeps the format of a tag. The other three compare version
 components, and a component the current tag omits counts as zero, so `patch` can
 turn `3.12-slim` into `3.12.7-slim`: a tag that pinned a minor line now pins a
 patch.
 
-No policy ever changes the suffix: `-alpine` and `-slim` are different images,
+Every policy leaves the suffix alone: `-alpine` and `-slim` are different images,
 and swapping them would change your base distribution without saying so. Tags
 with no version, such as `latest` or `bookworm`, are never moved, because there
 is no ordering to move along.
@@ -240,10 +239,10 @@ Dockerfile:1   debian:13-slim
 Dockerfile:5   "${BASE_IMAGE}"   (resolved from ARG BASE_IMAGE on line 1)
 ```
 
-This holds only when the ARG default is the whole reference, spelled out on its
-own line. `ARG VERSION=12` with `FROM debian:${VERSION}-slim` stays unresolved:
-the image is `debian:12-slim`, which is written nowhere, and rewriting would
-mean splicing a bare tag into the middle of a line.
+This works only when the ARG default is the whole reference, spelled out on its
+own line. `ARG VERSION=12` with `FROM debian:${VERSION}-slim` is reported as
+unresolved. The image is `debian:12-slim`, but that text isn't in the file, so
+an update would have to splice a bare tag into the middle of a line.
 
 ### What it will not touch
 
@@ -266,17 +265,17 @@ An update splices the new reference into the exact byte range the parser
 reported. It never re-encodes the file, so comments, quoting style, anchors and
 whitespace all survive:
 
-```yaml
+```text
     image: "nginx:1.29-alpine"   # keep this comment and the quotes
 ```
 
 becomes
 
-```yaml
+```text
     image: "nginx:1.31-alpine"   # keep this comment and the quotes
 ```
 
-If a byte range no longer holds the text the parse said it held, the update
+If a byte range no longer contains the text that the parse recorded, the update
 fails instead of writing. A rewrite that has drifted from the parse is a bug,
 and corrupting the file would hide it.
 
@@ -292,13 +291,12 @@ $ docker-devtools registry tags python:3.12-slim
 
 Given a tag, the listing keeps only tags sharing its suffix and marks the one
 you named, so it answers what that reference could move to. `-alpine` and
-`-slim` stay apart for the same reason no policy crosses between them. Pass
+`-slim` stay apart because they are different images. Pass
 `--all` for everything, and `--json` to script against.
 
 The ordering is computed here, not taken from the registry. The OCI
-distribution spec requires the tags endpoint to return
-"lexical (i.e. case-insensitive alphanumeric order)" and carries no timestamps,
-which is the order that puts `3.10` before `3.9`. There is no portable way to
+distribution spec requires the tags endpoint to return tags in lexical order,
+without timestamps, and that order puts `3.10` before `3.9`. There is no portable way to
 sort by publication date: reading one costs three requests per tag and is
 meaningless for reproducible builds, which set it to the epoch. `--sort lexical`
 hands the registry's own order back.
@@ -338,7 +336,7 @@ installs for every user.
 The subcommand is `devtools` because Docker validates plugin names against
 `^[a-z][a-z0-9]*$` and refuses to load anything else. Python wheels cannot do
 this step at install time: they have no post-install hook, and
-`~/.docker/cli-plugins/` sits outside every Python install path.
+`~/.docker/cli-plugins/` is outside every Python install path.
 
 ## Python API
 
@@ -366,13 +364,13 @@ anyway, and `DOCKER_DEVTOOLS_BINARY` points at a specific build.
 
 ## Development
 
-`mise.toml` defines the tools and the tasks.
+`.config/mise/config.toml` pins the tools and defines the tasks. Run `mise install` and
+`mise run setup` once per clone.
 
 ```console
 $ mise run build         # compile into ./build
 $ mise run test          # go test + pytest
 $ mise run lint          # pre-commit across the repo
-$ mise run prose         # vale-ai-tells across all markdown
 $ mise run conformance   # diff context listing against real docker build
 $ mise run completions   # regenerate completions and docs
 $ mise run wheels        # every platform wheel into ./dist

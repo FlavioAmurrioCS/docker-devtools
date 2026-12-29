@@ -8,7 +8,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$REPO_ROOT"
+cd "${REPO_ROOT}"
 
 # Tools here are pinned with mise. `mise activate` installs a shell prompt
 # hook, which never fires in a non-interactive shell, so a script run from
@@ -19,25 +19,25 @@ if command -v mise >/dev/null 2>&1; then
 fi
 
 BIN="build/docker-devtools"
-go build -o "$BIN" ./cmd/docker-devtools
+go build -o "${BIN}" ./cmd/docker-devtools
 
 SPEC="build/docker-devtools.usage.kdl"
-"./$BIN" --usage-spec >"$SPEC"
+"./${BIN}" --usage-spec >"${SPEC}"
 
 OUT="build/completions"
-mkdir -p "$OUT"
+mkdir -p "${OUT}"
 for shell in bash zsh fish powershell nu; do
-  usage generate completion "$shell" docker-devtools -f "$SPEC" >"$OUT/docker-devtools.$shell"
-  echo "  $OUT/docker-devtools.$shell"
+  usage generate completion "${shell}" docker-devtools -f "${SPEC}" >"${OUT}/docker-devtools.${shell}"
+  echo "  ${OUT}/docker-devtools.${shell}"
 done
 
-usage generate markdown -f "$SPEC" --out-file build/cli.md 2>/dev/null ||
-  usage generate md -f "$SPEC" --out-file build/cli.md
+usage generate markdown -f "${SPEC}" --out-file build/cli.md 2>/dev/null ||
+  usage generate md -f "${SPEC}" --out-file build/cli.md
 echo "  build/cli.md"
 
 echo
 echo "To try zsh completion now:"
-echo "  fpath+=\"\$PWD/$OUT\"; autoload -Uz compinit && compinit"
+echo "  fpath+=\"\$PWD/${OUT}\"; autoload -Uz compinit && compinit"
 echo
 echo "Note: the generated scripts call back to the usage CLI at runtime, so"
 echo "users need 'usage' on PATH (mise use usage) for completion to work."

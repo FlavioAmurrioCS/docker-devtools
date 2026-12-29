@@ -16,7 +16,7 @@ command -v docker >/dev/null 2>&1 || {
   exit 1
 }
 
-echo "==> testing a fresh clone in $IMAGE"
+echo "==> testing a fresh clone in ${IMAGE}"
 
 # MISE_AQUA_GITHUB_ATTESTATIONS: uv and golangci-lint now publish through
 # GitHub's immutable releases, so their attestation carries the identity
@@ -25,10 +25,10 @@ echo "==> testing a fresh clone in $IMAGE"
 # result, on any machine, which is unrelated to anything in this repo. Checksum
 # verification still runs. Drop this once the registry catches up.
 docker run --rm -i \
-  -v "$REPO_ROOT:/src:ro" \
+  -v "${REPO_ROOT}:/src:ro" \
   -e MISE_YES=1 \
   -e MISE_AQUA_GITHUB_ATTESTATIONS=false \
-  "$IMAGE" bash -s <<'INNER'
+  "${IMAGE}" bash -s <<'INNER'
 set -euo pipefail
 step() { printf '\n\033[1m--- %s\033[0m\n' "$1"; }
 
@@ -83,12 +83,8 @@ step "pytest against the installed wheel"
 DOCKER_DEVTOOLS_BINARY=/tmp/venv/bin/docker-devtools \
   mise x -- uv run --quiet --with pytest --python /tmp/venv/bin/python python -m pytest tests -q
 
-step "vale sync + prose lint on every tracked markdown file"
-if ./scripts/prose-lint.sh; then echo "PROSE OK"; else echo "PROSE FAILED"; exit 1; fi
-
-step "pre-commit hooks install and run"
-mise x -- pre-commit install >/dev/null
-mise x -- pre-commit install --hook-type commit-msg >/dev/null
+step "vale styles and git hooks install, and every hook passes"
+mise run setup
 mise x -- pre-commit run --all-files
 
 printf '\n\033[1mALL CHECKS PASSED\033[0m\n'

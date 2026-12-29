@@ -1,0 +1,11 @@
+# Changes here will be overwritten by Copier. Run `copier update` instead of editing.
+_commit: v0.11.1
+_src_path: https://github.com/FlavioAmurrioCS/copier-python.git
+author_email: 25621374+FlavioAmurrioCS@users.noreply.github.com
+author_name: Flavio Amurrio
+copyright_year: '2026'
+description: Work on the Dockerfiles, Compose files and build context in a repository.
+github_owner: FlavioAmurrioCS
+project_name: docker-devtools
+project_type: base
+releases: false

@@ -25,10 +25,11 @@ _version.py
 uv.lock
 requirements.txt
 
-# vale style packs are fetched by `vale sync`
-.vale-styles/
-.vale-commits/styles/
-.vale-commits/msg.md
+# vale: synced styles are ignored; the project vocabulary is tracked
+styles/*
+!styles/config/
+styles/config/*
+!styles/config/vocabularies/
 
 .DS_Store
 
