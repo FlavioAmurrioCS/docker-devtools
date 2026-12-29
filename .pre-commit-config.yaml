@@ -63,9 +63,9 @@ repos:
       - id: arbitre
       # - id: bash-syntax-check
       - id: changie-check
-      # With changie releases, list the paths whose changes need an entry.
-      # - id: changelog-check
-      #   args: [src/]
+      # What users get needs a changelog entry. Docs, tests and CI don't.
+      - id: changelog-check
+        args: [cmd/, dctx/, internal/, src/, .pre-commit-hooks.yaml]
       # - id: mise-fmt
       - id: mise-lock
       # - id: oxfmt-json

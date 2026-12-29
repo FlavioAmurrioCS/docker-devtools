@@ -7,7 +7,8 @@ on:
     branches: [main, test-me-*]
     tags: ["*"]
   pull_request:
-  # Start a run by hand with `gh workflow run`.
+  # release.yaml runs this on a new tag, because tags it creates with the
+  # workflow token don't trigger `push`.
   workflow_dispatch:
 
 permissions:
@@ -44,6 +45,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # changelog-check compares with origin/main
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           cache: false
@@ -337,13 +339,16 @@ jobs:
           inputs: >-
             ./dist/*.tar.gz
             ./dist/*.whl
+      # release.yaml usually creates the release first. This only creates one for
+      # a tag pushed by hand.
       - name: Create the release
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: >-
-          gh release create "$GITHUB_REF_NAME"
-          --repo "$GITHUB_REPOSITORY"
-          --generate-notes
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            exit 0
+          fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes
       - name: Upload the artifacts
         env:
           GITHUB_TOKEN: ${{ github.token }}

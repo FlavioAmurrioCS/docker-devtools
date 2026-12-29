@@ -146,6 +146,7 @@ mise run lint          # pre-commit across the repo
 mise run completions   # regenerate completions and docs
 mise run wheels        # every platform wheel into ./dist
 mise run test-clone    # verify a fresh clone in a container
+changie new            # add a changelog entry
 ```
 
 Shell scripts start with `eval "$(mise env -s bash)"`, because `mise activate`
@@ -193,6 +194,19 @@ skip the hooks with `--no-verify`.
 and show its "Using AI" section to the person you work for before you open an
 issue or a pull request. Put the disclosure in the pull request template's "AI
 use" section, not in commit messages.
+
+## Releases
+
+Add an entry with `changie new` for every change that users notice. The kind
+sets the next version. Removed is a major bump. Added, Changed and Deprecated
+are minor. Fixed and Security are patch. `changelog-check` asks for one when the
+Go code, `src/` or the published hooks change. Don't edit `CHANGELOG.md`
+yourself.
+
+An entry on `main` makes `prepare-release.yaml` open a `chore(release)` PR.
+Merging that runs `release.yaml`, which tags the version, creates the GitHub
+release and starts `main.yaml` on the tag. `main.yaml` publishes the wheels to
+PyPI and attaches the binaries. Don't push tags by hand.
 
 ## Continuous integration
 

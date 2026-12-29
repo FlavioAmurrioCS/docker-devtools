@@ -31,6 +31,35 @@ url = "https://github.com/betterleaks/betterleaks/releases/download/v2.0.3/bette
 url_api = "https://api.github.com/repos/betterleaks/betterleaks/releases/assets/891866120"
 provenance = "cosign"
 
+[[tools.changie]]
+version = "1.27.0"
+backend = "aqua:miniscruff/changie"
+specifiers = ["1.27.0"]
+
+[tools.changie."platforms.linux-arm64"]
+checksum = "sha256:e736a97c92c387d84761c7595e19589c487dd655a15f68d4ff88b803c13ef33e"
+url = "https://github.com/miniscruff/changie/releases/download/v1.27.0/changie_1.27.0_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/miniscruff/changie/releases/assets/839823835"
+provenance = "cosign"
+
+[tools.changie."platforms.linux-x64"]
+checksum = "sha256:c913a4147606a1a4e692ae232b99af5b8c539416f5110d7e94cff431d0b3d685"
+url = "https://github.com/miniscruff/changie/releases/download/v1.27.0/changie_1.27.0_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/miniscruff/changie/releases/assets/839823831"
+provenance = "cosign"
+
+[tools.changie."platforms.macos-arm64"]
+checksum = "sha256:4cda4f60b7b84266ee746fdb3cf57979340d48ccbf29c41bc2c0843431135ec0"
+url = "https://github.com/miniscruff/changie/releases/download/v1.27.0/changie_1.27.0_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/miniscruff/changie/releases/assets/839823874"
+provenance = "cosign"
+
+[tools.changie."platforms.windows-x64"]
+checksum = "sha256:b2b21545646efc16b080187652e8c34ac75307914d9f06bed22c11b6965a1232"
+url = "https://github.com/miniscruff/changie/releases/download/v1.27.0/changie_1.27.0_windows_amd64.zip"
+url_api = "https://api.github.com/repos/miniscruff/changie/releases/assets/839823876"
+provenance = "cosign"
+
 [[tools."github:jdx/arbitre"]]
 version = "3.1.0"
 backend = "github:jdx/arbitre"
