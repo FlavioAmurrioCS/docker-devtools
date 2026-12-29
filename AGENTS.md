@@ -45,20 +45,20 @@ Compose files. It is distributed as Python wheels and as a Docker CLI plugin.
   `TestByteRangesLandOnTheReference` is the safety net: every resolved
   reference's byte range must contain exactly its own text.
 - A `FROM` behind a meta `ARG` is expanded with buildkit's own `shell.Lex`, the
-  way `dockerfile2llb` does it, and anchored on the ARG line. The rule that
-  keeps this safe is the byte-range invariant above, not a special case: the
+  way `dockerfile2llb` does it, and anchored on the ARG line. The byte-range
+  invariant above decides which ones resolve, not a special case: the
   expansion must appear verbatim on an ARG line, so `ARG BASE=debian:13-slim`
   resolves and `ARG VERSION=12` with `FROM debian:${VERSION}-slim` does not.
-  One ARG may back several `FROM`s, so the reference is emitted once; two edits
-  over one range would reach `rewrite.Apply`, which is right to reject them.
+  One ARG may back several `FROM`s, so the reference is emitted once.
+  Otherwise two edits would cover one range, and `rewrite.Apply` rejects that.
 - `internal/imgupdate` holds the tag policy. `same-pattern` moves only the last
   version component and never changes the suffix, because `-alpine` and `-slim`
   are different images. `TestSelectTagNeverChangesSuffix` pins that for every
   policy.
 - `internal/rewrite` is small on purpose. Read it before changing anything that
   writes to disk.
-- `dctx` is the one package here with a public import path, because the walker
-  is worth reusing on its own. Treat its exported names as API.
+- `dctx` is the one package here with a public import path, because other
+  projects can use the walker by itself. Treat its exported names as API.
 - A listing reports what a build *transfers*, not what the ignore rules permit.
   BuildKit narrows the context to the COPY and ADD sources of the reachable
   stages (`dockerfile2llb/convert.go`, `filterPaths`), unless a source
@@ -75,7 +75,7 @@ Compose files. It is distributed as Python wheels and as a Docker CLI plugin.
 - A Dockerfile is required. `Dockerfile` then lowercase `dockerfile` is the whole
   candidate set, matching buildkit's `frontend/dockerui`; there is deliberately
   no `Containerfile` fallback, even though `imgref.FileKind` accepts that name.
-  What docker opens by default and what is worth scanning are different
+  What docker opens by default and what `image-refs` scans are different
   questions. A context with no ignore file warns rather than failing: the
   listing is still true, it is just the whole tree.
 - `-f` is a path resolved from the working directory, not from the context, and
@@ -88,17 +88,17 @@ Compose files. It is distributed as Python wheels and as a Docker CLI plugin.
   build; its decoy ignore file inside the context fails the fixture loudly if
   resolution ever drifts back to context-relative.
 - We conform to BuildKit, not the legacy builder. `docker build` forwards to
-  buildx by default (docker/cli `cmd/docker/builder.go`), and the legacy builder
-  never supported `<dockerfile>.dockerignore` at all.
+  buildx by default (docker/cli `cmd/docker/builder.go`), while the legacy builder
+  ignores `<dockerfile>.dockerignore`.
 
 `internal/registry` authenticates through `authn.DefaultKeychain`, which already
 covers `config.json` and its `credsStore`/`credHelpers` shell-outs,
 `$REGISTRY_AUTH_FILE` and podman's `auth.json`. `netrc.go` sits behind it in a
-`MultiKeychain`, so a `docker login` always beats a stale netrc entry.
+`MultiKeychain`, so a `docker login` takes priority over a stale netrc entry.
 
-Tag ordering lives in `internal/imgupdate`, not in the command: the OCI
-distribution spec requires the registry to return tags lexically and carries no
-timestamps, so `SortTags` is the only ordering there is. Do not add a
+Tag ordering is in `internal/imgupdate`, not in the command. The OCI
+distribution spec requires the registry to return tags lexically, without
+timestamps. That makes `SortTags` the only ordering there is. Do not add a
 publication-date sort. It costs three requests per tag, and reproducible builds
 set the date to the epoch.
 
@@ -131,30 +131,35 @@ recognise.
 
 ## Tooling
 
-mise.toml defines the tools and the tasks.
+The tooling comes from the
+[copier-python](https://github.com/FlavioAmurrioCS/copier-python) template's
+`base` type. `.copier-answers.yml` records the template version and the
+answers. `.config/mise/config.toml` pins the tools and defines the tasks, and
+`.config/mise/mise.lock` locks them. Run `mise lock` after changing a version.
 
 ```sh
+mise install           # tools from .config/mise
+mise run setup         # vale styles and git hooks, once per clone
 mise run build         # compile into ./build
 mise run test          # go test + pytest
 mise run lint          # pre-commit across the repo
-mise run prose         # vale-ai-tells across all markdown
 mise run completions   # regenerate completions and docs
 mise run wheels        # every platform wheel into ./dist
 mise run test-clone    # verify a fresh clone in a container
 ```
 
 Shell scripts start with `eval "$(mise env -s bash)"`, because `mise activate`
-is a prompt hook that never fires in a non-interactive shell. They must pass
+is a prompt hook, and a non-interactive shell has no prompt. They must pass
 `shellcheck` and `shfmt -i 2 -ci`. No `mapfile`: macOS still has bash 3.2.
 
-Run `mise run test-clone` after touching `mise.toml`, `pyproject.toml`,
+Run `mise run test-clone` after touching `.config/mise/`, `pyproject.toml`,
 `hatch_build.py`, `.pre-commit-config.yaml` or anything in `scripts/`. A temp
 directory on the development machine inherits a working Go toolchain, a warm
 module cache and an existing uv, and hides the failures that matter.
 
 ## Packaging
 
-The wheel holds the Go binary in `.data/scripts` and the Python package beside
+The wheel contains the Go binary in `.data/scripts` and the Python package beside
 it, which is the layout `uv` uses. There is deliberately no `[project.scripts]`
 entry: a `console_scripts` shim would add interpreter startup to every
 invocation, and this runs under pre-commit.
@@ -175,17 +180,41 @@ Both are named away from `context` and `image` because `docker context ls` and
 
 ## Prose is linted
 
-`vale-ai-tells` runs on changed markdown in pre-commit and on commit messages
-via the `commit-msg` hook. `mise run prose` lints everything. The style packs
-are gitignored and `scripts/prose-lint.sh` fetches them on first run.
+`vale` checks Markdown and commit messages in the git hooks, with the Google and
+ai-tells styles. `mise run setup` downloads the styles into `styles/`, which git
+ignores. Add real technical terms to
+`styles/config/vocabularies/Project/accept.txt` instead of rewording.
+
+Don't add `Co-Authored-By` or other attribution trailers to commits, and never
+skip the hooks with `--no-verify`.
+
+**AI use is disclosed.** Unless you work for a maintainer, read the
+[contributing guide](https://github.com/FlavioAmurrioCS/.github/blob/main/CONTRIBUTING.md)
+and show its "Using AI" section to the person you work for before you open an
+issue or a pull request. Put the disclosure in the pull request template's "AI
+use" section, not in commit messages.
+
+## Continuous integration
+
+`main.yaml` lints, tests on three platforms and builds every wheel. Its `report`
+job collects the results into one PR comment. The `lint` job skips the test and
+type-check hooks, because the `go` and `python` jobs run them. Workflows pin
+actions to commit SHAs with the version in a comment, and `zizmor` and `arbitre`
+check them. `mise-lock.yaml` updates the lock files on Renovate PRs.
+
+## Template updates
+
+Renovate opens a PR when a newer template version is out. To update by hand, run
+`copier update` and resolve any conflict markers. Then run `mise lock` and
+`mise run lint`. Don't edit `.copier-answers.yml` by hand.
 
 ## Writing style
 
-Write for someone debugging a slow build at 2am.
+Write for someone debugging a slow build at 2 AM.
 
 - Say what a thing is for in the first line.
 - Record the gotcha. The comment explaining why a byte range is spliced rather
-  than a document re-encoded is worth more than the code around it.
+  than a document re-encoded helps the next reader more than the code around it.
 - Cite upstream when a behaviour is inherited: file and line, so the next reader
   can check it still holds.
 - An empty section beats filler.

@@ -1,4 +1,5 @@
 #:schema https://www.schemastore.org/pyproject.json
+
 [build-system]
 requires = ["hatchling", "hatch-vcs"]
 build-backend = "hatchling.build"
@@ -38,8 +39,7 @@ classifiers = [
   "Topic :: Software Development :: Build Tools",
   "Topic :: Utilities",
 ]
-dependencies = [
-]
+dependencies = []
 
 [project.urls]
 Documentation = "https://github.com/FlavioAmurrioCS/docker-devtools#readme"
@@ -158,13 +158,13 @@ select = [
 ]
 ignore = [
   "COM812",  # missing-trailing-comma
-  "D",       # pydocstyle
+  "D",  # pydocstyle
   "ERA001",  # commented-out-code
   "EXE003",  # shebang-missing-python
   "ISC001",  # single-line-implicit-string-concatenation
-  "PTH",     # flake8-use-pathlib
-  "T20",     # flake8-print
-  "PLC0415", # import-outside-top-level
+  "PTH",  # flake8-use-pathlib
+  "T20",  # flake8-print
+  "PLC0415",  # import-outside-top-level
   "CPY001",  # missing-copyright-notice
 ]
 
@@ -177,8 +177,8 @@ docstring-code-line-length = 100
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = [
-  "S101",    # assert is how pytest works
-  "PLR2004", # comparing against literal line numbers and exit codes is the point
+  "S101",  # assert is how pytest works
+  "PLR2004",  # comparing against literal line numbers and exit codes is the point
 ]
 ###############################################################################
 # endregion: ruff

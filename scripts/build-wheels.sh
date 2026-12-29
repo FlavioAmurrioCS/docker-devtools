@@ -7,7 +7,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$REPO_ROOT"
+cd "${REPO_ROOT}"
 
 # Tools here are pinned with mise. `mise activate` installs a shell prompt
 # hook, which never fires in a non-interactive shell, so a script run from
@@ -29,8 +29,8 @@ TARGETS=(
 )
 
 for target in "${TARGETS[@]}"; do
-  echo "==> $target"
-  DDT_TARGET="$target" uv build --wheel --out-dir dist
+  echo "==> ${target}"
+  DDT_TARGET="${target}" uv build --wheel --out-dir dist
 done
 
 echo "==> sdist"

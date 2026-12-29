@@ -1,0 +1,67 @@
+#:schema https://mise.jdx.dev/schema/mise.json
+
+[settings]
+disable_update_warning = true
+experimental = true
+lockfile_platforms = ["macos-arm64", "linux-arm64", "linux-x64", "windows-x64"]
+
+[tools]
+"github:jdx/arbitre" = "3.1.0"
+"github:owenlamont/ryl" = "0.30.1"
+betterleaks = "2.0.3"
+go = "1.26.12"
+golangci-lint = "2.16.0"
+pre-commit = "4.7.0"
+"pypi:system-hooks" = "2026.12.25"
+python = "3.15.3"  # runs pre-commit and the pypi: tools
+ruff = "0.17.8"
+rumdl = "v0.4.3"
+shellcheck = "0.12.0"
+shfmt = "3.15.0"
+tombi = "1.12.2"
+# Turns the KDL spec this binary emits into shell completions, docs and man
+# pages. kong has no completion of its own, see AGENTS.md.
+usage = "7.8.0"
+uv = "0.14.0"
+vale = "3.33.1"
+zizmor = "1.33.1"
+
+[tasks.setup]
+description = "Sync vale styles and install the pre-commit hooks"
+depends = ["setup:*"]
+
+[tasks."setup:vale"]
+description = "Download the vale styles if they are missing or outdated"
+run = "vale sync --if-needed --plain-progress"
+
+[tasks."setup:pre-commit"]
+description = "Install the pre-commit git hook and its environments"
+run = "pre-commit install --install-hooks"
+
+[tasks.lint]
+description = "Run all pre-commit hooks on every file"
+run = "pre-commit run --all-files"
+
+[tasks.build]
+description = "Compile the binary into ./build"
+run = "go build -o build/docker-devtools ./cmd/docker-devtools"
+
+[tasks.test]
+description = "Run the Go and Python test suites"
+run = ["go test ./...", "uv run pytest tests"]
+
+[tasks.conformance]
+description = "Diff the context listing against what docker build really sends"
+run = "./scripts/conformance.sh"
+
+[tasks.completions]
+description = "Generate shell completions from the CLI's own usage spec"
+run = "./scripts/completions.sh"
+
+[tasks.wheels]
+description = "Build every platform wheel into ./dist"
+run = "./scripts/build-wheels.sh"
+
+[tasks.test-clone]
+description = "Verify a fresh clone sets up correctly, inside a container"
+run = "./scripts/test-fresh-clone.sh"

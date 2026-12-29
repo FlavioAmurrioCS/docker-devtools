@@ -13,7 +13,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$REPO_ROOT"
+cd "${REPO_ROOT}"
 
 # Tools here are pinned with mise. `mise activate` installs a shell prompt
 # hook, which never fires in a non-interactive shell, so a script run from
@@ -29,13 +29,13 @@ if ! docker version >/dev/null 2>&1; then
 fi
 
 BIN="$(mktemp -d)/docker-devtools"
-go build -o "$BIN" ./cmd/docker-devtools
+go build -o "${BIN}" ./cmd/docker-devtools
 
 status=0
 for dir in testdata/dctx/*/; do
-  name="$(basename "$dir")"
+  name="$(basename "${dir}")"
   ctx="${dir}context"
-  [ -d "$ctx" ] || continue
+  [ -d "${ctx}" ] || continue
 
   # A fixture may pin a non-default Dockerfile, which also selects
   # "<path>.dockerignore" over ".dockerignore". case.json records it relative to
@@ -56,31 +56,31 @@ for dir in testdata/dctx/*/; do
 
   set -- --no-cache
   ours_args=""
-  if [ -n "$dockerfile" ]; then
+  if [ -n "${dockerfile}" ]; then
     set -- "$@" -f "${dir}${dockerfile}"
-    ours_args="$ours_args -f ${dir}${dockerfile}"
+    ours_args="${ours_args} -f ${dir}${dockerfile}"
   fi
-  if [ -n "$target" ]; then
-    set -- "$@" --target "$target"
-    ours_args="$ours_args --target $target"
+  if [ -n "${target}" ]; then
+    set -- "$@" --target "${target}"
+    ours_args="${ours_args} --target ${target}"
   fi
 
   tarball="$(mktemp -d)/ctx.tar"
-  docker build "$@" --output "type=tar,dest=$tarball" "$ctx" >/dev/null 2>&1
+  docker build "$@" --output "type=tar,dest=${tarball}" "${ctx}" >/dev/null 2>&1
   # shellcheck disable=SC2086 # the flags are built above and are never quoted paths
-  ours="$("$BIN" build-context ls $ours_args "$ctx" 2>/dev/null)"
+  ours="$("${BIN}" build-context ls ${ours_args} "${ctx}" 2>/dev/null)"
 
   # The tar exporter marks directories with a trailing slash; our listing
   # names them plainly. Normalise and sort both sides.
-  theirs="$(tar -tf "$tarball" | sed 's:/$::' | LC_ALL=C sort)"
-  ours="$(printf '%s\n' "$ours" | LC_ALL=C sort)"
+  theirs="$(tar -tf "${tarball}" | sed 's:/$::' | LC_ALL=C sort)"
+  ours="$(printf '%s\n' "${ours}" | LC_ALL=C sort)"
 
-  if [ "$theirs" = "$ours" ]; then
-    printf 'ok    %s\n' "$name"
+  if [ "${theirs}" = "${ours}" ]; then
+    printf 'ok    %s\n' "${name}"
   else
-    printf 'FAIL  %s\n' "$name"
-    diff <(printf '%s\n' "$theirs") <(printf '%s\n' "$ours") | sed 's/^/      /' || true
+    printf 'FAIL  %s\n' "${name}"
+    diff <(printf '%s\n' "${theirs}") <(printf '%s\n' "${ours}") | sed 's/^/      /' || true
     status=1
   fi
 done
-exit $status
+exit ${status}
