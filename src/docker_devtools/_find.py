@@ -33,7 +33,7 @@ def find_binary() -> str:
     Raises:
         BinaryNotFoundError: if no candidate directory holds the binary.
     """
-    override = os.environ.get(BINARY_ENV_VAR)
+    override = os.environ.get(BINARY_ENV_VAR, "")
     if override:
         if not os.path.isfile(override):
             msg = f"{BINARY_ENV_VAR} points at {override!r}, which is not a file"
@@ -68,7 +68,7 @@ def find_binary() -> str:
 
     seen: list[str] = []
     for target in targets:
-        if not target or target in seen:
+        if target is None or not target or target in seen:
             continue
         seen.append(target)
         path = os.path.join(target, exe)
@@ -90,7 +90,7 @@ def _matching_parents(path: str | None, match: str) -> str | None:
     ``match`` uses ``/`` separators and may contain ``*`` wildcards; ``path``
     uses the platform separator. Components compare case-insensitively.
     """
-    if not path:
+    if path is None or not path:
         return None
     parts = path.split(os.sep)
     match_parts = match.split("/")
@@ -105,7 +105,7 @@ def _matching_parents(path: str | None, match: str) -> str | None:
 
 
 def _join(path: str | None, *parts: str) -> str | None:
-    if not path:
+    if path is None or not path:
         return None
     return os.path.join(path, *parts)
 

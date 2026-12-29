@@ -27,12 +27,12 @@ def _resolve_binary() -> str:
     Set DOCKER_DEVTOOLS_BINARY to override, which is how the fresh-clone
     check points the suite at the binary inside a built wheel.
     """
-    override = os.environ.get(BINARY_ENV_VAR)
+    override = os.environ.get(BINARY_ENV_VAR, "")
     if override:
         return override
 
     go = shutil.which("go")
-    if go and (REPO_ROOT / "cmd" / "docker-devtools").is_dir():
+    if go is not None and (REPO_ROOT / "cmd" / "docker-devtools").is_dir():
         out = REPO_ROOT / "build" / BINARY_NAME
         out.parent.mkdir(exist_ok=True)
         subprocess.run(  # noqa: S603
