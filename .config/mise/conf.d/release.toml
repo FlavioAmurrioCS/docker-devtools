@@ -1,0 +1,34 @@
+#:schema https://mise.jdx.dev/schema/mise.json
+# For a repository with changie releases.
+
+[tools]
+changie = "1.27.0"
+
+[tasks.release]
+description = "Roll the changie fragments into a release: CHANGELOG.md and .changes/<version>.md"
+usage = 'arg "[version]" default="auto" help="auto, major, minor, patch, or vX.Y.Z. auto picks the bump from the fragment kinds."'
+# Linux `sh` is dash, which rejects `pipefail`.
+shell = "bash -c"
+run = """
+set -euo pipefail
+version="${usage_version:-auto}"
+case "$version" in
+  auto | major | minor | patch) version="$(changie next "$version")" ;;
+esac
+if [[ ! "$version" =~ ^v[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then
+  echo "version must be auto, major, minor, patch or vX.Y.Z, got $version" >&2
+  exit 1
+fi
+if git rev-parse -q --verify "refs/tags/$version" > /dev/null; then
+  echo "tag $version already exists; pass a later version" >&2
+  exit 1
+fi
+if ! compgen -G ".changes/unreleased/*.yaml" > /dev/null; then
+  echo "no fragments in .changes/unreleased; add one with 'changie new'" >&2
+  exit 1
+fi
+# UTC, so the heading date doesn't depend on the machine's time zone.
+TZ=UTC changie batch "$version"
+changie merge
+echo "Prepared $version"
+"""

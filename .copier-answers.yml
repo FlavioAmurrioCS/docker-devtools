@@ -8,4 +8,4 @@ description: Work on the Dockerfiles, Compose files and build context in a repos
 github_owner: FlavioAmurrioCS
 project_name: docker-devtools
 project_type: base
-releases: false
+releases: true
