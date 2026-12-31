@@ -1,5 +1,6 @@
 # docker-devtools
 
+[![Tests](https://github.com/FlavioAmurrioCS/docker-devtools/actions/workflows/main.yaml/badge.svg?branch=main)](https://github.com/FlavioAmurrioCS/docker-devtools/actions/workflows/main.yaml?query=branch%3Amain)
 [![PyPI - Version](https://img.shields.io/pypi/v/docker-devtools.svg)](https://pypi.org/project/docker-devtools)
 [![PyPI - Python Version](https://img.shields.io/pypi/pyversions/docker-devtools.svg)](https://pypi.org/project/docker-devtools)
 
